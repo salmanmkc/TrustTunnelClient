@@ -119,6 +119,9 @@ X509_STORE *tls_create_ca_store() {
     X509_LOOKUP *lookup_f = X509_STORE_add_lookup(store, X509_LOOKUP_file());
     X509_LOOKUP *lookup_d = X509_STORE_add_lookup(store, X509_LOOKUP_hash_dir());
     const char *ssl_cert_file = getenv("SSL_CERT_FILE");
+    if (!ssl_cert_file) {
+        ssl_cert_file = getenv("NIX_SSL_CERT_FILE");
+    }
     const char *ssl_cert_dir = getenv("SSL_CERT_DIR");
 
     // Prefer file/directory locations from environment:
@@ -133,6 +136,8 @@ X509_STORE *tls_create_ca_store() {
     } else if (!lookup_f
             || (!X509_LOOKUP_load_file(lookup_f, "/etc/ssl/cert.pem", X509_FILETYPE_PEM)
                     && !X509_LOOKUP_load_file(lookup_f, "/etc/pki/tls/cert.pem", X509_FILETYPE_PEM)
+                    && !X509_LOOKUP_load_file(lookup_f, "/etc/ssl/certs/ca-certificates.crt", X509_FILETYPE_PEM)
+                    && !X509_LOOKUP_load_file(lookup_f, "/etc/ssl/certs/ca-bundle.crt", X509_FILETYPE_PEM)
                     && !X509_LOOKUP_load_file(lookup_f, "/opt/etc/ssl/cert.pem", X509_FILETYPE_PEM)
                     && !X509_LOOKUP_load_file(lookup_f, "/opt/etc/ssl/certs/ca-certificates.crt", X509_FILETYPE_PEM))) {
         // Otherwise, add the first non-empty dir:
